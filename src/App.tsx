@@ -225,12 +225,7 @@ export default function App() {
           soundEngine.playCelebration(false);
         }
         clearCelebrationTimers();
-        for (let i = 0; i < 4; i++) {
-          const timerId = window.setTimeout(() => {
-            canvasRef.current?.launchFirework();
-          }, i * 280);
-          celebrationTimersRef.current.push(timerId);
-        }
+        canvasRef.current?.launchGrandSalvo();
         return;
       }
 
@@ -355,7 +350,7 @@ export default function App() {
   return (
     <div
       onClick={handleStageClick}
-      className="perspective-stage relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-8"
+      className="perspective-stage relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-4 sm:px-8 sm:py-6"
     >
       <Canvas3DBackground
         ref={canvasRef}
@@ -369,14 +364,14 @@ export default function App() {
         {/* ASTON Tanjung Pinang Logo Emblem */}
         <div
           className={`flex items-center justify-center transition-all duration-300 ${
-            isUrgent ? 'mb-3 scale-90 sm:mb-4' : 'mb-5 sm:mb-6'
+            isUrgent ? 'mb-3 scale-90 sm:mb-4' : 'mb-4 sm:mb-5'
           }`}
         >
-          <div className="rounded-2xl bg-white px-4 py-2 shadow-[0_14px_38px_rgba(0,0,0,0.45)] ring-1 ring-amber-200/35 sm:px-5 sm:py-2.5">
+          <div className="rounded-2xl bg-white px-6 py-2.5 shadow-[0_14px_38px_rgba(0,0,0,0.45)] ring-1 ring-amber-200/35 sm:px-7 sm:py-3">
             <img
               src={ASTON_LOGO_URL}
               alt="ASTON Tanjung Pinang Hotel & Conference Center"
-              className="block h-11 w-auto object-contain sm:h-14"
+              className="block h-12 w-auto object-contain sm:h-14"
             />
           </div>
         </div>
@@ -384,7 +379,7 @@ export default function App() {
         {/* Kicker & Serif Hero Headline (hidden during enlarged 10s spotlight & celebration) */}
         {!isCelebration && !isUrgent && (
           <>
-            <div className="mb-2.5 flex items-center gap-2.5 text-[0.72rem] font-medium tracking-[0.28em] text-blue-100/75 uppercase sm:text-xs">
+            <div className="mb-2 flex items-center gap-2.5 text-[0.72rem] font-medium tracking-[0.28em] text-blue-100/75 uppercase sm:text-xs">
               <span>{isSimulation ? 'Simulasi' : "New Year's Eve"}</span>
               <span aria-hidden="true" className="text-amber-300/60">
                 ·
@@ -393,7 +388,7 @@ export default function App() {
             </div>
 
             <h1
-              className="font-display-serif mb-8 text-[clamp(2.1rem,5.2vw,4.1rem)] leading-tight font-bold tracking-[-0.01em] text-white sm:mb-11"
+              className="font-display-serif mb-6 text-[clamp(2rem,4.6vw,3.75rem)] leading-tight font-bold tracking-[-0.01em] text-white sm:mb-8"
               style={{
                 textWrap: 'balance',
                 filter: 'drop-shadow(0 10px 24px rgba(0, 8, 28, 0.65))',
@@ -411,8 +406,8 @@ export default function App() {
             aria-label="Hitung mundur tahun baru"
             className={`perspective-stage grid w-full ${
               showDaysCard
-                ? 'max-w-[960px] grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-4'
-                : 'max-w-[880px] grid-cols-3 gap-3.5 sm:gap-7'
+                ? 'max-w-[920px] grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-4'
+                : 'max-w-[820px] grid-cols-3 gap-3.5 sm:gap-6'
             }`}
           >
             {showDaysCard && <CountdownCard value={time.days} label="Hari" compact />}
@@ -433,7 +428,7 @@ export default function App() {
 
         {/* Celebration Screen at 00:00 */}
         {isCelebration && (
-          <section className="animate-celebration-pop w-full max-w-3xl rounded-3xl border border-amber-300/35 bg-[#041642]/75 px-5 py-10 shadow-[0_28px_70px_rgba(0,6,26,0.72)] backdrop-blur-xl sm:px-10 sm:py-12">
+          <section className="animate-celebration-pop w-full max-w-3xl rounded-3xl border border-amber-300/45 bg-[#031238]/60 px-5 py-9 shadow-[0_28px_70px_rgba(0,6,26,0.68),0_0_55px_rgba(242,200,107,0.16)] backdrop-blur-md sm:px-10 sm:py-11">
             <h2 className="mb-5 flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap text-[clamp(1.25rem,3.6vw,2.65rem)] leading-tight font-black sm:gap-3">
               <span aria-hidden="true" className="shrink-0">
                 ✨
@@ -445,14 +440,14 @@ export default function App() {
                 ✨
               </span>
             </h2>
-            <div className="mx-auto max-w-xl space-y-4 text-base leading-relaxed text-blue-50/90 sm:text-lg">
+            <div className="mx-auto max-w-xl space-y-4 text-base leading-relaxed text-blue-50/95 sm:text-lg">
               <p>
                 A new year brings new hopes, new opportunities, and endless possibilities.
               </p>
-              <p className="font-medium text-amber-200/95">
+              <p className="font-medium text-amber-200">
                 Cheers to a brighter year ahead!
               </p>
-              <div className="pt-2 text-sm leading-relaxed text-blue-100/80 sm:text-base">
+              <div className="pt-2 text-sm leading-relaxed text-blue-100/85 sm:text-base">
                 <p>Warm wishes,</p>
                 <p className="font-semibold tracking-wide text-amber-100">
                   ASTON Tanjung Pinang Hotel &amp; Conference Center
@@ -464,7 +459,7 @@ export default function App() {
 
         {/* Event target date & live local clock readout (matching Aston Cirebon layout) */}
         {!isUrgent && !isCelebration && (
-          <div className="mt-8 flex flex-col items-center gap-1.5 text-sm text-blue-100/75 sm:mt-10">
+          <div className="mt-5 flex flex-col items-center gap-1 text-sm text-blue-100/75 sm:mt-7">
             <p className="tracking-wide">{targetDateLabel}</p>
             <p className="flex items-center gap-2 text-xs font-medium tracking-[0.1em] text-blue-100/70 tabular-nums sm:text-sm">
               <span

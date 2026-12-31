@@ -45,7 +45,7 @@
       transform-style: preserve-3d;
     }
     .logo-wrap {
-      margin-bottom: 24px;
+      margin-bottom: 18px;
       transition: all 0.3s ease;
     }
     .logo-wrap.urgent {
@@ -58,7 +58,7 @@
       justify-content: center;
       background: #ffffff;
       border-radius: 16px;
-      padding: 10px 20px;
+      padding: 10px 26px;
       border: 1px solid rgba(253, 230, 138, 0.35);
       box-shadow: 0 14px 38px rgba(0, 0, 0, 0.45);
     }
@@ -86,7 +86,7 @@
       font-weight: 700;
       line-height: 1.1;
       letter-spacing: -0.01em;
-      margin-bottom: 42px;
+      margin-bottom: 30px;
       color: #ffffff;
       text-wrap: balance;
       filter: drop-shadow(0 10px 24px rgba(0, 8, 28, 0.65));
@@ -104,7 +104,7 @@
       perspective: 1200px;
     }
     .countdown-grid.cols-3 {
-      max-width: 880px;
+      max-width: 820px;
       grid-template-columns: repeat(3, 1fr);
       gap: 28px;
     }
@@ -180,7 +180,7 @@
       transform: translateZ(18px);
     }
     .target-info {
-      margin-top: 38px;
+      margin-top: 26px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -315,11 +315,11 @@
       max-width: 780px;
       padding: 44px 36px;
       border-radius: 28px;
-      background: rgba(4, 22, 66, 0.75);
-      border: 1px solid rgba(252, 211, 77, 0.35);
+      background: rgba(3, 18, 56, 0.60);
+      border: 1px solid rgba(252, 211, 77, 0.45);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 28px 70px rgba(0, 6, 26, 0.72);
+      box-shadow: 0 28px 70px rgba(0, 6, 26, 0.68), 0 0 55px rgba(242, 200, 107, 0.16);
       animation: celebrationPop 650ms cubic-bezier(0.2, 1.25, 0.4, 1) forwards;
     }
     .celebration h2 {
@@ -814,11 +814,79 @@
     const celebBox = document.getElementById("celebration-box"), simBtn = document.getElementById("simulasi-btn"), simText = document.getElementById("sim-text");
 
     let modeSimulasi = false, simulasiTarget = null, sudahTahunBaru = false, sedangUrgent = false, sedangCritical = false, lastSec = null;
-    const fireworks = [], shockwaves = []; let celebTimers = [];
-    function clearCeleb() { celebTimers.forEach(clearTimeout); celebTimers = []; }
+    const rockets = [], sparks = [], flashes = [], shockwaves = [];
+    let confetti = [], salvoTimers = [], nextRocketCooldown = 42;
+    const PALETTES = [
+      { primary: "#ffe39a", secondary: "#ffffff" },
+      { primary: "#ffcf5c", secondary: "#ff8a4c" },
+      { primary: "#7ad8ff", secondary: "#ffffff" },
+      { primary: "#ff8bb5", secondary: "#ffe6a8" },
+      { primary: "#fff4cf", secondary: "#d8b4fe" }
+    ];
+    const CONFETTI_COLORS = ["#ffe39a", "#e8c468", "#fff7dd", "#93c5fd", "#ff9ebb"];
+    const STYLES = ["peony", "willow", "ring", "glitter"];
+
+    function clearCeleb() { salvoTimers.forEach(clearTimeout); salvoTimers = []; }
+    function clearFx() { clearCeleb(); rockets.length = 0; sparks.length = 0; flashes.length = 0; shockwaves.length = 0; confetti = []; }
     function triggerPulse(crit) {
       shockwaves.push({ radius: 90, maxRadius: Math.max(width, height) * (crit ? 0.58 : 0.46), life: 1, color: crit ? "#ff7c4d" : "#f0cf7b" });
       dialHaloEl.classList.remove("pulse"); void dialHaloEl.offsetWidth; dialHaloEl.classList.add("pulse");
+    }
+    function explodeAt(x, y, forcedStyle) {
+      const pal = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+      const style = forcedStyle || STYLES[Math.floor(Math.random() * STYLES.length)];
+      playFireworkSound((x - width / 2) / (width / 2 || 1));
+      if (sparks.length > 720) sparks.splice(0, sparks.length - 620);
+      flashes.push({ x, y, radius: 18, maxRadius: style === "willow" ? 230 : 175, life: 1, color: pal.primary });
+      if (style === "ring") {
+        for (let i = 0; i < 44; i++) {
+          const a = (i / 44) * Math.PI * 2, sp = 4.6 + Math.random() * 0.45;
+          sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.011 + Math.random() * 0.005, gravity: 0.045, drag: 0.976, size: 2.7, color: pal.primary, glitter: true, trail: [] });
+        }
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2, sp = 2.4 + Math.random() * 0.35;
+          sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.014 + Math.random() * 0.005, gravity: 0.035, drag: 0.972, size: 2.1, color: pal.secondary, glitter: false, trail: [] });
+        }
+      } else if (style === "willow") {
+        for (let i = 0; i < 64; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 1.6 + Math.random() * 4.4;
+          sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.6, life: 1, decay: 0.0068 + Math.random() * 0.0038, gravity: 0.075, drag: 0.968, size: 2.2 + Math.random() * 1.1, color: i % 4 === 0 ? "#fff6d8" : "#ffd573", glitter: i % 3 === 0, trail: [] });
+        }
+      } else if (style === "glitter") {
+        for (let i = 0; i < 78; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 1.2 + Math.random() * 5.6;
+          sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.009 + Math.random() * 0.007, gravity: 0.052, drag: 0.974, size: 1.9 + Math.random() * 1.4, color: i % 3 === 0 ? pal.secondary : pal.primary, glitter: true, trail: [] });
+        }
+      } else {
+        for (let i = 0; i < 72; i++) {
+          const a = (i / 72) * Math.PI * 2 + (Math.random() - 0.5) * 0.14, sp = (2.8 + Math.random() * 3.1) * (i % 2 === 0 ? 1 : 0.65);
+          sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.01 + Math.random() * 0.006, gravity: 0.055, drag: 0.978, size: 2.3 + Math.random() * 0.9, color: i % 3 === 0 ? pal.secondary : pal.primary, glitter: i % 5 === 0, trail: [] });
+        }
+      }
+    }
+    function launchRocket(tx, ty, forcedStyle) {
+      const gx = tx !== undefined ? tx : width * (0.12 + Math.random() * 0.76);
+      const gy = ty !== undefined ? ty : height * (0.14 + Math.random() * 0.34);
+      const sx = gx + (Math.random() - 0.5) * 90, sy = height + 14, frames = 34 + Math.random() * 10;
+      const pal = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+      rockets.push({ x: sx, y: sy, vx: (gx - sx) / frames, vy: (gy - sy) / frames, targetY: gy, color: pal.primary, style: forcedStyle || STYLES[Math.floor(Math.random() * STYLES.length)], trail: [] });
+    }
+    function launchGrandSalvo() {
+      clearCeleb();
+      confetti = Array.from({ length: 56 }, () => ({
+        x: Math.random() * width, y: -Math.random() * 480, vx: (Math.random() - 0.5) * 1.1, vy: 1 + Math.random() * 1.4,
+        size: 5 + Math.random() * 5, rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.08,
+        color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)], tilt: Math.random() * Math.PI, vTilt: 0.04 + Math.random() * 0.05
+      }));
+      explodeAt(width * 0.22, height * 0.26, "willow");
+      explodeAt(width * 0.78, height * 0.24, "ring");
+      [
+        { delay: 220, x: width * 0.5, y: height * 0.17, style: "peony" },
+        { delay: 520, x: width * 0.16, y: height * 0.34, style: "glitter" },
+        { delay: 780, x: width * 0.84, y: height * 0.32, style: "willow" },
+        { delay: 1120, x: width * 0.36, y: height * 0.22, style: "ring" },
+        { delay: 1380, x: width * 0.65, y: height * 0.2, style: "glitter" }
+      ].forEach(it => salvoTimers.push(setTimeout(() => launchRocket(it.x, it.y, it.style), it.delay)));
     }
     function showView(v) {
       logoWrap.classList.toggle("urgent", v === "urgent");
@@ -830,14 +898,12 @@
       if (v !== "urgent") urgentViewEl.classList.remove("critical");
       celebBox.style.display = v === "celebration" ? "block" : "none";
     }
-
     function updateCountdown() {
       if (sudahTahunBaru) return;
       const selisih = (modeSimulasi ? simulasiTarget : targetAsli) - Date.now();
       if (selisih <= 0) {
         sudahTahunBaru = true; sedangUrgent = false; sedangCritical = false;
-        showView("celebration"); playCelebration(); clearCeleb();
-        for (let i = 0; i < 4; i++) celebTimers.push(setTimeout(() => buatKembangApi(), i * 280));
+        showView("celebration"); playCelebration(); launchGrandSalvo();
         return;
       }
       const total = Math.ceil(selisih / 1000);
@@ -851,7 +917,6 @@
       cardHari.classList.toggle("hidden", !showDays);
       timerEl.classList.toggle("cols-4", showDays);
       timerEl.classList.toggle("cols-3", !showDays);
-
       if (total <= 10 && total >= 1) {
         const crit = total <= 3;
         if (!sedangUrgent) { sedangUrgent = true; showView("urgent"); }
@@ -872,9 +937,8 @@
         lastSec = total;
       }
     }
-
     simBtn.addEventListener("click", async (e) => {
-      e.stopPropagation(); clearCeleb(); fireworks.length = 0; shockwaves.length = 0; lastSec = null; modeSimulasi = !modeSimulasi;
+      e.stopPropagation(); clearFx(); lastSec = null; modeSimulasi = !modeSimulasi;
       if (modeSimulasi) {
         if (!userMuted) { await initAudio(); suaraAktif = true; updateSoundUI(); }
         sudahTahunBaru = false; sedangUrgent = false; simulasiTarget = Date.now() + 10000;
@@ -884,7 +948,6 @@
         modeLabelEl.textContent = "New Year's Eve"; simText.textContent = "Simulasi 10 Detik Terakhir"; showView("normal"); updateCountdown();
       }
     });
-
     document.querySelectorAll(".card").forEach((card) => {
       card.addEventListener("mousemove", (e) => {
         const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -894,8 +957,6 @@
       });
       card.addEventListener("mouseleave", () => { card.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)"; });
     });
-
-    // Transparent luxury stardust + shockwave + fireworks canvas
     const canvas = document.getElementById("bg-3d"), ctx = canvas.getContext("2d");
     let width = 1440, height = 900, mouseX = 0, mouseY = 0, time = 0;
     function resize() {
@@ -908,28 +969,15 @@
     window.addEventListener("resize", resize);
     window.addEventListener("mousemove", (e) => { mouseX = (e.clientX / (width || 1) - 0.5) * 2; mouseY = (e.clientY / (height || 1) - 0.5) * 2; });
     resize();
-
     const dust = Array.from({ length: 135 }, (_, i) => {
       const bokeh = i % 15 === 0, gold = i % 3 === 0;
       return { x: Math.random() * width, y: Math.random() * height, r: bokeh ? Math.random() * 2.8 + 1.8 : Math.random() * 1.4 + 0.4, vy: -(Math.random() * 0.25 + 0.06), vx: (Math.random() - 0.5) * 0.14, alpha: bokeh ? Math.random() * 0.25 + 0.1 : Math.random() * 0.55 + 0.18, phase: Math.random() * Math.PI * 2, color: gold ? "#efd082" : "#d8e7ff" };
     });
-    const fwColors = ["#ffe39a", "#f2c86b", "#ffffff", "#63c5ff", "#ff7aa2"];
-    function buatKembangApi(tx, ty) {
-      const ox = tx !== undefined ? tx - width / 2 : (Math.random() - 0.5) * width * 0.72;
-      const oy = ty !== undefined ? ty - height / 2 : (Math.random() - 0.5) * height * 0.48 - 40;
-      const oz = (Math.random() - 0.5) * 180, col = fwColors[Math.floor(Math.random() * fwColors.length)];
-      playFireworkSound(ox / (width / 2 || 1));
-      for (let i = 0; i < 68; i++) {
-        const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 2 - 1), sp = Math.random() * 5.6 + 1.8;
-        fireworks.push({ x: ox, y: oy, z: oz, vx: Math.sin(ph) * Math.cos(th) * sp, vy: Math.sin(ph) * Math.sin(th) * sp, vz: Math.cos(ph) * sp, life: 1, decay: Math.random() * 0.014 + 0.01, color: col, trail: [] });
-      }
-    }
-    document.getElementById("shell").addEventListener("click", (e) => { if (sudahTahunBaru && !e.target.closest("button")) buatKembangApi(e.clientX, e.clientY); });
-
+    document.getElementById("shell").addEventListener("click", (e) => { if (sudahTahunBaru && !e.target.closest("button")) explodeAt(e.clientX, e.clientY); });
     function animate() {
       updateCountdown();
       ctx.clearRect(0, 0, width, height);
-      const cx = width / 2, cy = height / 2, fov = 560;
+      const cx = width / 2, cy = height / 2;
       time += 0.018;
       const boost = sedangUrgent ? (sedangCritical ? 4.2 : 2.4) : 1;
       for (const p of dust) {
@@ -941,6 +989,14 @@
         ctx.fillStyle = sedangCritical && p.color === "#efd082" ? "#ff9860" : p.color;
         ctx.beginPath(); ctx.arc(p.x - mouseX * p.r * 5, p.y - mouseY * p.r * 4, p.r, 0, Math.PI * 2); ctx.fill();
       }
+      if (sudahTahunBaru) {
+        for (const c of confetti) {
+          c.y += c.vy; c.x += c.vx + Math.sin(time + c.tilt) * 0.5; c.rot += c.vRot; c.tilt += c.vTilt;
+          if (c.y > height + 20) { c.y = -18; c.x = Math.random() * width; }
+          ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.scale(1, Math.max(0.25, Math.abs(Math.sin(c.tilt))));
+          ctx.globalAlpha = 0.78; ctx.fillStyle = c.color; ctx.fillRect(-c.size / 2, -c.size / 4, c.size, c.size * 0.52); ctx.restore();
+        }
+      }
       ctx.globalCompositeOperation = "lighter";
       for (let i = shockwaves.length - 1; i >= 0; i--) {
         const w = shockwaves[i]; w.radius += (w.maxRadius - w.radius) * 0.085 + 2.5; w.life -= 0.022;
@@ -949,26 +1005,44 @@
         ctx.beginPath(); ctx.arc(cx, cy, w.radius, 0, Math.PI * 2); ctx.stroke();
       }
       if (sudahTahunBaru) {
-        if (Math.random() < 0.048) buatKembangApi();
-        for (let i = fireworks.length - 1; i >= 0; i--) {
-          const f = fireworks[i], dep = fov + f.z + 250;
-          if (dep > 20) {
-            const sc = fov / dep, sx = cx + f.x * sc, sy = cy + f.y * sc;
-            f.trail.push({ x: sx, y: sy }); if (f.trail.length > 5) f.trail.shift();
-            if (f.trail.length > 1) {
-              ctx.globalAlpha = f.life * 0.4; ctx.strokeStyle = f.color; ctx.lineWidth = Math.max(0.8, 2.2 * sc);
-              ctx.beginPath(); ctx.moveTo(f.trail[0].x, f.trail[0].y); for (let j = 1; j < f.trail.length; j++) ctx.lineTo(f.trail[j].x, f.trail[j].y); ctx.stroke();
-            }
-            ctx.globalAlpha = f.life; ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(sx, sy, 2.6 * sc, 0, Math.PI * 2); ctx.fill();
+        nextRocketCooldown -= 1;
+        if (nextRocketCooldown <= 0) { launchRocket(); if (Math.random() < 0.38) launchRocket(); nextRocketCooldown = 38 + Math.random() * 44; }
+      }
+      for (let i = flashes.length - 1; i >= 0; i--) {
+        const fl = flashes[i]; fl.radius += (fl.maxRadius - fl.radius) * 0.14; fl.life -= 0.042;
+        if (fl.life <= 0) { flashes.splice(i, 1); continue; }
+        const gr = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.radius);
+        gr.addColorStop(0, "rgba(255,250,230," + (fl.life * 0.42) + ")"); gr.addColorStop(0.4, fl.color + "33"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = fl.life; ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.radius, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i]; r.trail.push({ x: r.x, y: r.y }); if (r.trail.length > 10) r.trail.shift();
+        r.x += r.vx; r.y += r.vy;
+        if (r.trail.length > 1) {
+          ctx.strokeStyle = r.color;
+          for (let j = 1; j < r.trail.length; j++) {
+            ctx.globalAlpha = (j / r.trail.length) * 0.72; ctx.lineWidth = (j / r.trail.length) * 3.2;
+            ctx.beginPath(); ctx.moveTo(r.trail[j - 1].x, r.trail[j - 1].y); ctx.lineTo(r.trail[j].x, r.trail[j].y); ctx.stroke();
           }
-          f.x += f.vx; f.y += f.vy; f.z += f.vz; f.vy += 0.055; f.vx *= 0.985; f.vz *= 0.985; f.life -= f.decay;
-          if (f.life <= 0) fireworks.splice(i, 1);
         }
+        ctx.globalAlpha = 1; ctx.fillStyle = "#fff9e6"; ctx.beginPath(); ctx.arc(r.x, r.y, 3, 0, Math.PI * 2); ctx.fill();
+        if (r.y <= r.targetY) { explodeAt(r.x, r.y, r.style); rockets.splice(i, 1); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i]; s.trail.push({ x: s.x, y: s.y }); if (s.trail.length > 7) s.trail.shift();
+        s.x += s.vx; s.y += s.vy; s.vx *= s.drag; s.vy = s.vy * s.drag + s.gravity; s.life -= s.decay;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        const flk = s.glitter && s.life < 0.72 ? (Math.sin(time * 24 + i * 2.1) > -0.1 ? 1 : 0.25) : 1;
+        if (s.trail.length > 1) {
+          ctx.strokeStyle = s.color; ctx.lineWidth = Math.max(0.8, s.size * 0.85 * s.life); ctx.globalAlpha = s.life * 0.45 * flk;
+          ctx.beginPath(); ctx.moveTo(s.trail[0].x, s.trail[0].y); for (let j = 1; j < s.trail.length; j++) ctx.lineTo(s.trail[j].x, s.trail[j].y); ctx.stroke();
+        }
+        ctx.globalAlpha = s.life * flk; ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(0.8, s.size * (0.45 + 0.55 * s.life)), 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
       requestAnimationFrame(animate);
     }
-    updateCountdown(); animate();
+        updateCountdown(); animate();
   </script>
 </body>
 </html>
