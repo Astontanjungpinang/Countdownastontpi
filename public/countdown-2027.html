@@ -25,12 +25,12 @@
     .shell {
       position: relative;
       display: flex;
-      min-height: 100vh;
+      height: 100vh; overflow: hidden;
       width: 100%;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 32px 24px;
+      padding: 24px;
       perspective: 1200px;
     }
     .stage {
@@ -86,7 +86,7 @@
       font-weight: 700;
       line-height: 1.1;
       letter-spacing: -0.01em;
-      margin-bottom: 30px;
+      margin-bottom: 24px;
       color: #ffffff;
       text-wrap: balance;
       filter: drop-shadow(0 10px 24px rgba(0, 8, 28, 0.65));
@@ -104,7 +104,7 @@
       perspective: 1200px;
     }
     .countdown-grid.cols-3 {
-      max-width: 820px;
+      max-width: 780px;
       grid-template-columns: repeat(3, 1fr);
       gap: 28px;
     }
@@ -119,8 +119,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      aspect-ratio: 1.06 / 1;
-      padding: 40px 28px;
+      aspect-ratio: 1.12 / 1;
+      max-height: 240px;
+      padding: 28px 22px;
       border-radius: 32px;
       transform-style: preserve-3d;
       transition: transform 0.15s ease-out, box-shadow 0.2s ease;
@@ -180,7 +181,7 @@
       transform: translateZ(18px);
     }
     .target-info {
-      margin-top: 26px;
+      margin-top: 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -367,7 +368,7 @@
       padding: 8px 18px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(4, 22, 66, 0.75);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       color: rgba(239, 246, 255, 0.92);
@@ -413,16 +414,16 @@
     /* Bottom-right fullscreen button */
     .fs-btn {
       position: fixed;
-      right: 24px;
-      bottom: 24px;
-      z-index: 30;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
       width: 48px;
       height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.30);
       background: rgba(255, 255, 255, 0.06);
       color: rgba(255, 255, 255, 0.82);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -543,49 +544,17 @@
         </div>
       </section>
 
-      <div class="target-info" id="target-info">
+            <div class="target-info" id="target-info">
         <p id="target-date-line"></p>
         <p class="live-clock"><span class="live-dot"></span><span id="live-clock"></span></p>
       </div>
-
-      <div class="controls" id="controls">
-        <div class="btn-row">
-          <button class="btn-glass" id="sound-btn" type="button">
-            <svg id="sound-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M11 5 6 9H2v6h4l5 4V5Z"></path>
-              <line x1="22" y1="9" x2="16" y2="15"></line>
-              <line x1="16" y1="9" x2="22" y2="15"></line>
-            </svg>
-            <span id="sound-text">Aktifkan Suara</span>
-          </button>
-          <button class="btn-glass" id="simulasi-btn" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-            </svg>
-            <span id="sim-text">Simulasi 10 Detik Terakhir</span>
-          </button>
-          <button class="btn-glass" id="fs-inline-btn" type="button">
-            <svg id="fs-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
-              <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
-              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
-              <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
-            </svg>
-            <span id="fs-inline-text">Tampilan Layar Penuh</span>
-          </button>
-        </div>
-        <div class="mode-group" role="group" aria-label="Pilih efek suara">
-          <span class="mode-prefix">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <polyline points="12 6 12 12 16 14"></polyline>
-            </svg>
-            <span>Efek</span>
-          </span>
-          <button type="button" class="mode-btn active" data-mode="tick">Detak Jam</button>
-          <button type="button" class="mode-btn" data-mode="beep">Beep</button>
-          <button type="button" class="mode-btn" data-mode="both">Keduanya</button>
-        </div>
+      <div id="sim-wrap" style="margin-top:16px;">
+        <button class="btn-glass" id="simulasi-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span id="sim-text">Simulasi 10 Detik Terakhir</span>
+        </button>
       </div>
     </main>
   </div>
@@ -710,62 +679,53 @@
       bs.connect(bf); bf.connect(brg); brg.connect(dest); bs.start(now, 0, 0.6);
     }
 
-    const soundBtn = document.getElementById("sound-btn"), soundText = document.getElementById("sound-text"), soundIcon = document.getElementById("sound-icon");
-    function updateSoundUI() {
-      if (suaraAktif) {
-        soundText.textContent = "Suara Aktif"; soundBtn.classList.add("active");
-        soundIcon.innerHTML = "<path d=\"M11 5 6 9H2v6h4l5 4V5Z\"></path><path d=\"M15.54 8.46a5 5 0 0 1 0 7.07\"></path><path d=\"M19.07 4.93a10 10 0 0 1 0 14.14\"></path>";
-      } else {
-        soundText.textContent = userMuted ? "Suara Dimatikan" : "Aktifkan Suara"; soundBtn.classList.remove("active");
-        soundIcon.innerHTML = "<path d=\"M11 5 6 9H2v6h4l5 4V5Z\"></path><line x1=\"22\" y1=\"9\" x2=\"16\" y2=\"15\"></line><line x1=\"16\" y1=\"9\" x2=\"22\" y2=\"15\"></line>";
-      }
+    function updateSoundUI() {}
+    async function unlockAudio() {
+      if (userMuted) return;
+      await initAudio();
+      suaraAktif = true;
     }
-    soundBtn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      if (!suaraAktif) { await initAudio(); suaraAktif = true; userMuted = false; updateSoundUI(); playClockTick(10, 0.9); }
-      else { suaraAktif = false; userMuted = true; updateSoundUI(); }
-    });
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", async (e) => {
-        e.stopPropagation(); soundMode = btn.dataset.mode;
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active")); btn.classList.add("active");
-        if (!userMuted) { await initAudio(); suaraAktif = true; updateSoundUI(); playCue(soundMode === "beep" ? 5 : 10); }
-      });
-    });
+    window.addEventListener("pointerdown", () => { void unlockAudio(); }, { once: true });
 
-    // Fullscreen toggle + auto-hide controls
-    const fsBtn = document.getElementById("fs-btn"), fsIcon = document.getElementById("fs-icon"), fsInlineBtn = document.getElementById("fs-inline-btn"), fsInlineIcon = document.getElementById("fs-inline-icon"), fsInlineText = document.getElementById("fs-inline-text"), controlsEl = document.getElementById("controls");
-    let idleTimer = null, isFsMode = false;
+    // Fullscreen toggle
+    const fsBtn = document.getElementById("fs-btn"), fsIcon = document.getElementById("fs-icon");
+    let isFsMode = false;
     function setFsIcon(active) {
-      const svg = active
-        ? "<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"></path><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"></path><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"></path><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"></path>"
-        : "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>";
-      fsIcon.innerHTML = svg;
-      if (fsInlineIcon) fsInlineIcon.innerHTML = svg;
-      if (fsInlineText) fsInlineText.textContent = active ? "Keluar Layar Penuh" : "Tampilan Layar Penuh";
+      if (simWrap) simWrap.classList.toggle("hidden", active);
+      fsIcon.innerHTML = active
+        ? "<path d=\"M9 4v3a2 2 0 0 1-2 2H4\"></path><path d=\"M15 4v3a2 2 0 0 0 2 2h3\"></path><path d=\"M4 15h3a2 2 0 0 1 2 2v3\"></path><path d=\"M20 15h-3a2 2 0 0 0-2 2v3\"></path>"
+        : "<path d=\"M4 9V6a2 2 0 0 1 2-2h3\"></path><path d=\"M15 4h3a2 2 0 0 1 2 2v3\"></path><path d=\"M20 15v3a2 2 0 0 1-2 2h-3\"></path><path d=\"M9 20H6a2 2 0 0 1-2-2v-3\"></path>";
     }
     async function toggleFullscreen(e) {
-      e.stopPropagation();
+      if (e) e.stopPropagation();
+      await unlockAudio();
       if (!isFsMode) {
-        isFsMode = true; setFsIcon(true); scheduleIdle(true);
+        isFsMode = true; setFsIcon(true);
         try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
       } else {
-        isFsMode = false; setFsIcon(false); scheduleIdle(false);
+        isFsMode = false; setFsIcon(false);
         try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch {}
       }
     }
     fsBtn.addEventListener("click", toggleFullscreen);
-    if (fsInlineBtn) fsInlineBtn.addEventListener("click", toggleFullscreen);
-    function scheduleIdle(hideNow) {
-      clearTimeout(idleTimer);
-      if (hideNow) { controlsEl.classList.add("idle-hidden"); fsBtn.classList.add("idle-dim"); return; }
-      controlsEl.classList.remove("idle-hidden"); fsBtn.classList.remove("idle-dim");
-      if (isFsMode) idleTimer = setTimeout(() => { controlsEl.classList.add("idle-hidden"); fsBtn.classList.add("idle-dim"); }, 3000);
-    }
-    document.addEventListener("fullscreenchange", () => { isFsMode = Boolean(document.fullscreenElement); setFsIcon(isFsMode); scheduleIdle(isFsMode); });
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.fullscreenElement && isFsMode) { isFsMode = false; setFsIcon(false); scheduleIdle(false); } });
-    window.addEventListener("mousemove", () => scheduleIdle(false));
-    window.addEventListener("touchstart", () => scheduleIdle(false));
+    document.addEventListener("fullscreenchange", () => { isFsMode = Boolean(document.fullscreenElement); setFsIcon(isFsMode); });
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "escape" && !document.fullscreenElement && isFsMode) { isFsMode = false; setFsIcon(false); }
+      else if (k === "f") { void toggleFullscreen(); }
+      else if (k === "m") {
+        if (suaraAktif) { suaraAktif = false; userMuted = true; }
+        else { userMuted = false; void unlockAudio(); }
+      } else if (k === "s") {
+        clearFx(); lastSec = null; modeSimulasi = !modeSimulasi;
+        if (modeSimulasi) {
+          void unlockAudio();
+          sudahTahunBaru = false; sedangUrgent = false; simulasiTarget = Date.now() + 10000; updateCountdown();
+        } else {
+          sudahTahunBaru = false; sedangUrgent = false; sedangCritical = false; simulasiTarget = null; showView("normal"); updateCountdown();
+        }
+      }
+    });
 
     // Timezone & Live Clock
     function getTzLabel() {
@@ -811,7 +771,7 @@
     const targetInfoEl = document.getElementById("target-info"), urgentViewEl = document.getElementById("urgent-view");
     const urgentNumEl = document.getElementById("urgent-num"), urgentNumWrap = document.getElementById("urgent-num-wrap");
     const miniSecEl = document.getElementById("mini-sec"), dialHaloEl = document.getElementById("dial-halo");
-    const celebBox = document.getElementById("celebration-box"), simBtn = document.getElementById("simulasi-btn"), simText = document.getElementById("sim-text");
+    const celebBox = document.getElementById("celebration-box"), simWrap = document.getElementById("sim-wrap"), simBtn = document.getElementById("simulasi-btn"), simText = document.getElementById("sim-text");
 
     let modeSimulasi = false, simulasiTarget = null, sudahTahunBaru = false, sedangUrgent = false, sedangCritical = false, lastSec = null;
     const rockets = [], sparks = [], flashes = [], shockwaves = [];
@@ -897,7 +857,18 @@
       urgentViewEl.classList.toggle("show", v === "urgent");
       if (v !== "urgent") urgentViewEl.classList.remove("critical");
       celebBox.style.display = v === "celebration" ? "block" : "none";
+      if (simWrap) simWrap.classList.toggle("hidden", isFsMode || v === "urgent");
     }
+    if (simBtn) simBtn.addEventListener("click", async (e) => {
+      e.stopPropagation(); await unlockAudio(); clearFx(); lastSec = null; modeSimulasi = !modeSimulasi;
+      if (modeSimulasi) {
+        sudahTahunBaru = false; sedangUrgent = false; simulasiTarget = Date.now() + 10000;
+        if (simText) simText.textContent = "Kembali ke Countdown Asli"; updateCountdown();
+      } else {
+        sudahTahunBaru = false; sedangUrgent = false; sedangCritical = false; simulasiTarget = null;
+        if (simText) simText.textContent = "Simulasi 10 Detik Terakhir"; showView("normal"); updateCountdown();
+      }
+    });
     function updateCountdown() {
       if (sudahTahunBaru) return;
       const selisih = (modeSimulasi ? simulasiTarget : targetAsli) - Date.now();
@@ -937,17 +908,6 @@
         lastSec = total;
       }
     }
-    simBtn.addEventListener("click", async (e) => {
-      e.stopPropagation(); clearFx(); lastSec = null; modeSimulasi = !modeSimulasi;
-      if (modeSimulasi) {
-        if (!userMuted) { await initAudio(); suaraAktif = true; updateSoundUI(); }
-        sudahTahunBaru = false; sedangUrgent = false; simulasiTarget = Date.now() + 10000;
-        modeLabelEl.textContent = "Simulasi"; simText.textContent = "Kembali ke Countdown Asli"; updateCountdown();
-      } else {
-        sudahTahunBaru = false; sedangUrgent = false; sedangCritical = false; simulasiTarget = null;
-        modeLabelEl.textContent = "New Year's Eve"; simText.textContent = "Simulasi 10 Detik Terakhir"; showView("normal"); updateCountdown();
-      }
-    });
     document.querySelectorAll(".card").forEach((card) => {
       card.addEventListener("mousemove", (e) => {
         const r = card.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;

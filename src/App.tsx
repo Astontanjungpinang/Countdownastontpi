@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Clock,
-  Download,
-  Maximize2,
-  Minimize2,
-  RotateCcw,
-  Sparkles,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
-import { soundEngine, type SoundMode } from './audio/soundEngine';
+import { RotateCcw, Sparkles } from 'lucide-react';
+import { soundEngine } from './audio/soundEngine';
 import {
   Canvas3DBackground,
   type Canvas3DBackgroundHandle,
@@ -26,12 +17,6 @@ interface TimeBreakdown {
   totalSeconds: number;
   remainingMs: number;
 }
-
-const SOUND_MODE_OPTIONS: { id: SoundMode; label: string }[] = [
-  { id: 'tick', label: 'Detak Jam' },
-  { id: 'beep', label: 'Beep' },
-  { id: 'both', label: 'Keduanya' },
-];
 
 const ASTON_LOGO_URL = '/assets/aistudio/Aston_df09b55c.PNG';
 
@@ -107,10 +92,7 @@ export default function App() {
   const [simulationTargetMs, setSimulationTargetMs] = useState<number | null>(null);
   const [isCelebration, setIsCelebration] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [userMuted, setUserMuted] = useState(false);
-  const [soundMode, setSoundMode] = useState<SoundMode>('tick');
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [controlsVisible, setControlsVisible] = useState(true);
   const [liveClock, setLiveClock] = useState(() => formatLiveClock(Date.now(), tzLabel));
 
   const [time, setTime] = useState<TimeBreakdown>(() =>
@@ -119,29 +101,27 @@ export default function App() {
 
   const canvasRef = useRef<Canvas3DBackgroundHandle | null>(null);
   const lastSecondRef = useRef<number | null>(null);
-  const celebrationTimersRef = useRef<number[]>([]);
-  const idleTimerRef = useRef<number | null>(null);
-
   const soundEnabledRef = useRef(soundEnabled);
-  const soundModeRef = useRef(soundMode);
   soundEnabledRef.current = soundEnabled;
-  soundModeRef.current = soundMode;
 
   const isUrgent = !isCelebration && time.totalSeconds <= 10 && time.totalSeconds >= 1;
   const isCritical = isUrgent && time.totalSeconds <= 3;
   const showDaysCard = time.daysNum > 0;
 
-  const clearCelebrationTimers = useCallback(() => {
-    celebrationTimersRef.current.forEach((id) => window.clearTimeout(id));
-    celebrationTimersRef.current = [];
+  const unlockAudio = useCallback(async () => {
+    await soundEngine.init();
+    setSoundEnabled(true);
+    soundEnabledRef.current = true;
   }, []);
 
+  // Automatically unlock audio on first interaction anywhere on screen
   useEffect(() => {
-    return () => {
-      clearCelebrationTimers();
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+    const onFirstGesture = () => {
+      void unlockAudio();
     };
-  }, [clearCelebrationTimers]);
+    window.addEventListener('pointerdown', onFirstGesture, { once: true });
+    return () => window.removeEventListener('pointerdown', onFirstGesture);
+  }, [unlockAudio]);
 
   // Live PC clock readout updated every second
   useEffect(() => {
@@ -151,28 +131,16 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [tzLabel]);
 
-  // Fullscreen listener and subtle auto-hide for operator controls while fullscreen/presentation mode
+  // Fullscreen state + Esc fallback
   useEffect(() => {
-    const startIdleHide = () => {
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3000);
-    };
-
     const handleFsChange = () => {
-      const active = Boolean(document.fullscreenElement);
-      setIsFullscreen(active);
-      setControlsVisible(true);
-      if (active) startIdleHide();
+      setIsFullscreen(Boolean(document.fullscreenElement));
     };
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !document.fullscreenElement) {
         setIsFullscreen(false);
-        setControlsVisible(true);
-        if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
       }
     };
-
     document.addEventListener('fullscreenchange', handleFsChange);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
@@ -180,30 +148,6 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
-
-  // Auto-hide controls after mouse idle whenever fullscreen/display mode is active
-  useEffect(() => {
-    if (!isFullscreen) {
-      setControlsVisible(true);
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-      return;
-    }
-
-    setControlsVisible(false);
-    const handleActivity = () => {
-      setControlsVisible(true);
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3000);
-    };
-
-    window.addEventListener('mousemove', handleActivity);
-    window.addEventListener('touchstart', handleActivity);
-    return () => {
-      window.removeEventListener('mousemove', handleActivity);
-      window.removeEventListener('touchstart', handleActivity);
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-    };
-  }, [isFullscreen]);
 
   // Countdown loop with silky requestAnimationFrame during final 10 seconds
   useEffect(() => {
@@ -224,7 +168,6 @@ export default function App() {
         if (soundEnabledRef.current) {
           soundEngine.playCelebration(false);
         }
-        clearCelebrationTimers();
         canvasRef.current?.launchGrandSalvo();
         return;
       }
@@ -237,7 +180,7 @@ export default function App() {
           lastSecondRef.current = next.totalSeconds;
           canvasRef.current?.triggerPulse(next.totalSeconds <= 3);
           if (soundEnabledRef.current) {
-            soundEngine.playCountdownCue(next.totalSeconds, soundModeRef.current);
+            soundEngine.playCountdownCue(next.totalSeconds, 'tick');
           }
         }
       } else {
@@ -265,48 +208,17 @@ export default function App() {
       cancelAnimationFrame(rafId);
       window.clearInterval(intervalId);
     };
-  }, [isCelebration, isSimulation, simulationTargetMs, realTargetMs, clearCelebrationTimers]);
-
-  const handleToggleSound = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!soundEnabled) {
-      await soundEngine.init();
-      setSoundEnabled(true);
-      setUserMuted(false);
-      soundEngine.playClockTick(10, 0.9);
-    } else {
-      setSoundEnabled(false);
-      setUserMuted(true);
-    }
-  };
-
-  const handleSelectSoundMode = async (e: React.MouseEvent, mode: SoundMode) => {
-    e.stopPropagation();
-    setSoundMode(mode);
-    soundModeRef.current = mode;
-
-    if (!userMuted) {
-      await soundEngine.init();
-      setSoundEnabled(true);
-      soundEngine.playCountdownCue(mode === 'beep' ? 5 : 10, mode);
-    }
-  };
+  }, [isCelebration, isSimulation, simulationTargetMs, realTargetMs]);
 
   const handleToggleSimulation = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    clearCelebrationTimers();
+    await unlockAudio();
     canvasRef.current?.clearFireworks();
     lastSecondRef.current = null;
 
     if (!isSimulation) {
-      if (!userMuted) {
-        await soundEngine.init();
-        setSoundEnabled(true);
-        soundEnabledRef.current = true;
-      }
-      const nextTarget = Date.now() + 10000;
       setIsCelebration(false);
-      setSimulationTargetMs(nextTarget);
+      setSimulationTargetMs(Date.now() + 10000);
       setIsSimulation(true);
       setTime(computeBreakdown(10000));
     } else {
@@ -319,6 +231,7 @@ export default function App() {
 
   const handleToggleFullscreen = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    await unlockAudio();
     if (!isFullscreen) {
       setIsFullscreen(true);
       try {
@@ -326,7 +239,7 @@ export default function App() {
           await document.documentElement.requestFullscreen();
         }
       } catch {
-        // Fallback: stays in clean full-screen presentation mode inside embedded preview
+        // Fallback: clean presentation mode inside embedded preview
       }
     } else {
       setIsFullscreen(false);
@@ -335,22 +248,23 @@ export default function App() {
           await document.exitFullscreen();
         }
       } catch {
-        // Already exited presentation mode
+        // Already exited
       }
     }
   };
 
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    void unlockAudio();
     if (!isCelebration) return;
     const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('a')) return;
+    if (target.closest('button')) return;
     canvasRef.current?.launchFirework(e.clientX, e.clientY);
   };
 
   return (
     <div
       onClick={handleStageClick}
-      className="perspective-stage relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden px-4 py-4 sm:px-8 sm:py-6"
+      className="perspective-stage relative flex h-screen w-screen flex-col items-center justify-center overflow-hidden px-4 py-3 sm:px-8"
     >
       <Canvas3DBackground
         ref={canvasRef}
@@ -360,27 +274,27 @@ export default function App() {
         soundEnabled={soundEnabled}
       />
 
-      <main className="preserve-3d relative z-10 flex w-full max-w-[1040px] flex-col items-center text-center">
+      <main className="preserve-3d relative z-10 flex w-full max-w-[980px] flex-col items-center text-center">
         {/* ASTON Tanjung Pinang Logo Emblem */}
         <div
           className={`flex items-center justify-center transition-all duration-300 ${
-            isUrgent ? 'mb-3 scale-90 sm:mb-4' : 'mb-4 sm:mb-5'
+            isUrgent ? 'mb-2 scale-90 sm:mb-3' : 'mb-3.5 sm:mb-4'
           }`}
         >
-          <div className="rounded-2xl bg-white px-6 py-2.5 shadow-[0_14px_38px_rgba(0,0,0,0.45)] ring-1 ring-amber-200/35 sm:px-7 sm:py-3">
+          <div className="rounded-2xl bg-white px-5 py-2 shadow-[0_14px_38px_rgba(0,0,0,0.45)] ring-1 ring-amber-200/35 sm:px-6 sm:py-2.5">
             <img
               src={ASTON_LOGO_URL}
               alt="ASTON Tanjung Pinang Hotel & Conference Center"
-              className="block h-12 w-auto object-contain sm:h-14"
+              className="block h-11 w-auto object-contain sm:h-12"
             />
           </div>
         </div>
 
-        {/* Kicker & Serif Hero Headline (hidden during enlarged 10s spotlight & celebration) */}
+        {/* Kicker & Serif Hero Headline */}
         {!isCelebration && !isUrgent && (
           <>
-            <div className="mb-2 flex items-center gap-2.5 text-[0.72rem] font-medium tracking-[0.28em] text-blue-100/75 uppercase sm:text-xs">
-              <span>{isSimulation ? 'Simulasi' : "New Year's Eve"}</span>
+            <div className="mb-1.5 flex items-center gap-2.5 text-[0.7rem] font-medium tracking-[0.28em] text-blue-100/75 uppercase sm:text-xs">
+              <span>New Year&apos;s Eve</span>
               <span aria-hidden="true" className="text-amber-300/60">
                 ·
               </span>
@@ -388,7 +302,7 @@ export default function App() {
             </div>
 
             <h1
-              className="font-display-serif mb-6 text-[clamp(2rem,4.6vw,3.75rem)] leading-tight font-bold tracking-[-0.01em] text-white sm:mb-8"
+              className="font-display-serif mb-5 text-[clamp(1.9rem,4.4vw,3.45rem)] leading-tight font-bold tracking-[-0.01em] text-white sm:mb-7"
               style={{
                 textWrap: 'balance',
                 filter: 'drop-shadow(0 10px 24px rgba(0, 8, 28, 0.65))',
@@ -400,14 +314,14 @@ export default function App() {
           </>
         )}
 
-        {/* Default Gala Countdown Grid: 4 cards when days > 0, 3 large cards when days === 0 */}
+        {/* Gala Countdown Grid */}
         {!isCelebration && !isUrgent && (
           <div
             aria-label="Hitung mundur tahun baru"
             className={`perspective-stage grid w-full ${
               showDaysCard
-                ? 'max-w-[920px] grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-4'
-                : 'max-w-[820px] grid-cols-3 gap-3.5 sm:gap-6'
+                ? 'max-w-[880px] grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4'
+                : 'max-w-[780px] grid-cols-3 gap-3 sm:gap-6'
             }`}
           >
             {showDaysCard && <CountdownCard value={time.days} label="Hari" compact />}
@@ -428,8 +342,8 @@ export default function App() {
 
         {/* Celebration Screen at 00:00 */}
         {isCelebration && (
-          <section className="animate-celebration-pop w-full max-w-3xl rounded-3xl border border-amber-300/45 bg-[#031238]/60 px-5 py-9 shadow-[0_28px_70px_rgba(0,6,26,0.68),0_0_55px_rgba(242,200,107,0.16)] backdrop-blur-md sm:px-10 sm:py-11">
-            <h2 className="mb-5 flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap text-[clamp(1.25rem,3.6vw,2.65rem)] leading-tight font-black sm:gap-3">
+          <section className="animate-celebration-pop w-full max-w-3xl rounded-3xl border border-amber-300/45 bg-[#031238]/60 px-5 py-8 shadow-[0_28px_70px_rgba(0,6,26,0.68),0_0_55px_rgba(242,200,107,0.16)] backdrop-blur-md sm:px-10 sm:py-10">
+            <h2 className="mb-4 flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap text-[clamp(1.25rem,3.6vw,2.6rem)] leading-tight font-black sm:gap-3">
               <span aria-hidden="true" className="shrink-0">
                 ✨
               </span>
@@ -440,7 +354,7 @@ export default function App() {
                 ✨
               </span>
             </h2>
-            <div className="mx-auto max-w-xl space-y-4 text-base leading-relaxed text-blue-50/95 sm:text-lg">
+            <div className="mx-auto max-w-xl space-y-3.5 text-base leading-relaxed text-blue-50/95 sm:text-lg">
               <p>
                 A new year brings new hopes, new opportunities, and endless possibilities.
               </p>
@@ -457,9 +371,9 @@ export default function App() {
           </section>
         )}
 
-        {/* Event target date & live local clock readout (matching Aston Cirebon layout) */}
+        {/* Event target date & live local clock readout */}
         {!isUrgent && !isCelebration && (
-          <div className="mt-5 flex flex-col items-center gap-1 text-sm text-blue-100/75 sm:mt-7">
+          <div className="mt-5 flex flex-col items-center gap-1 text-xs text-blue-100/75 sm:mt-6 sm:text-sm">
             <p className="tracking-wide">{targetDateLabel}</p>
             <p className="flex items-center gap-2 text-xs font-medium tracking-[0.1em] text-blue-100/70 tabular-nums sm:text-sm">
               <span
@@ -471,119 +385,34 @@ export default function App() {
           </div>
         )}
 
-        {/* Operator Controls (auto-hide when idle in fullscreen mode for clean LED wall display) */}
-        <div
-          className={`flex flex-col items-center gap-3 overflow-hidden transition-all duration-300 ${
-            isFullscreen && !controlsVisible
-              ? 'pointer-events-none mt-0 max-h-0 opacity-0'
-              : 'mt-6 max-h-48 opacity-100'
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleToggleSound}
-              aria-pressed={soundEnabled}
-              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 backdrop-blur-md transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm ${
-                soundEnabled
-                  ? 'border-amber-300/60 bg-amber-300/18 text-amber-100 hover:bg-amber-300/25'
-                  : 'border-white/18 bg-white/[0.06] text-blue-50/90 hover:border-amber-300/50 hover:bg-white/[0.12]'
-              }`}
-            >
-              {soundEnabled ? (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>
-                {soundEnabled
-                  ? 'Suara Aktif'
-                  : userMuted
-                    ? 'Suara Dimatikan'
-                    : 'Aktifkan Suara'}
-              </span>
-            </button>
-
+        {/* Single clean simulation button (hidden automatically in fullscreen mode) */}
+        {!isFullscreen && !isUrgent && (
+          <div className="mt-4 sm:mt-5">
             <button
               type="button"
               onClick={handleToggleSimulation}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 text-blue-50/90 backdrop-blur-md transition-all duration-150 hover:border-amber-300/55 hover:bg-amber-300/16 hover:text-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 text-blue-50/90 backdrop-blur-md transition-all duration-150 hover:border-amber-300/55 hover:bg-amber-300/16 hover:text-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
             >
               {isSimulation ? (
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               <span>
                 {isSimulation ? 'Kembali ke Countdown Asli' : 'Simulasi 10 Detik Terakhir'}
               </span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleToggleFullscreen}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 text-blue-50/90 backdrop-blur-md transition-all duration-150 hover:border-amber-300/55 hover:bg-amber-300/16 hover:text-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Maximize2 className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Tampilan Layar Penuh'}</span>
-            </button>
-
-            <a
-              href="/countdown-2027.html"
-              download="countdown-2027.html"
-              onClick={(e) => e.stopPropagation()}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/14 bg-white/[0.04] px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 text-blue-100/80 backdrop-blur-md transition-all duration-150 hover:border-amber-300/45 hover:bg-white/[0.1] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              <span>Unduh HTML Offline</span>
-            </a>
           </div>
-
-          {/* Sound style selector */}
-          <div
-            role="group"
-            aria-label="Pilih efek suara 10 detik terakhir"
-            className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-[#010a24]/55 p-1 backdrop-blur-md"
-          >
-            <span className="flex items-center gap-1.5 pl-3 pr-1.5 text-xs text-blue-100/55">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Efek</span>
-            </span>
-            {SOUND_MODE_OPTIONS.map((option) => {
-              const active = soundMode === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={(e) => handleSelectSoundMode(e, option.id)}
-                  aria-pressed={active}
-                  className={`min-h-[32px] cursor-pointer rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-300 ${
-                    active
-                      ? 'bg-amber-300/20 text-amber-200 ring-1 ring-amber-300/45'
-                      : 'text-blue-100/65 hover:text-white'
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        )}
       </main>
 
-      {/* Bottom-right Fullscreen Toggle Button (exact match to reference) */}
+      {/* Always-visible bottom-right rounded square fullscreen toggle button */}
       <button
         type="button"
         onClick={handleToggleFullscreen}
         aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
         title={isFullscreen ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}
-        className={`fixed right-6 bottom-6 z-30 flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-white/25 bg-white/[0.06] text-white/80 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-amber-300/60 hover:bg-white/[0.12] hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
-          isFullscreen && !controlsVisible ? 'opacity-45 hover:opacity-100' : 'opacity-90'
-        }`}
+        className="fixed right-5 bottom-5 z-50 flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/30 bg-[#041642]/75 text-white/85 shadow-[0_8px_24px_rgba(0,0,0,0.4)] backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-amber-300/70 hover:bg-[#092466]/90 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-12 sm:w-12"
       >
         {isFullscreen ? (
           <svg

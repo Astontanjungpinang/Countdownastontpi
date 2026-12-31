@@ -43,10 +43,10 @@ export function CountdownCard({ value, label, compact = false }: CountdownCardPr
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ transform }}
-      className={`aston-card preserve-3d relative flex flex-col items-center justify-center cursor-pointer rounded-[26px] transition-[transform,box-shadow] duration-150 ease-out sm:rounded-[32px] ${
+      className={`aston-card preserve-3d relative flex flex-col items-center justify-center cursor-pointer rounded-[26px] transition-[transform,box-shadow] duration-150 ease-out sm:rounded-[30px] ${
         compact
-          ? 'aspect-[1.05/1] px-3 py-6 sm:px-6 sm:py-8'
-          : 'aspect-[1.06/1] px-4 py-8 sm:px-8 sm:py-12'
+          ? 'aspect-[1.08/1] px-3 py-5 sm:px-5 sm:py-7'
+          : 'aspect-[1.12/1] max-h-[250px] px-4 py-6 sm:px-7 sm:py-8'
       }`}
     >
       <div
