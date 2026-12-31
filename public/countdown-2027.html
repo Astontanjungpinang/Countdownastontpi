@@ -412,6 +412,38 @@
     .mode-btn.active { background: rgba(252, 211, 77, 0.2); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(252, 211, 77, 0.45); }
 
     /* Bottom-right fullscreen button */
+
+    .sim-stealth-btn {
+      position: fixed;
+      right: 76px;
+      bottom: 20px;
+      z-index: 50;
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: transparent;
+      color: rgba(255, 255, 255, 0.40);
+      opacity: 0.14;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .sim-stealth-btn:hover {
+      opacity: 1;
+      border-color: rgba(252, 211, 77, 0.5);
+      background: rgba(9, 36, 102, 0.8);
+      color: #fde68a;
+    }
+    .sim-stealth-btn.active {
+      opacity: 0.75;
+      border-color: rgba(252, 211, 77, 0.6);
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde68a;
+    }
+    .sim-stealth-btn svg { width: 16px; height: 16px; }
     .fs-btn {
       position: fixed;
       right: 20px;
@@ -548,17 +580,14 @@
         <p id="target-date-line"></p>
         <p class="live-clock"><span class="live-dot"></span><span id="live-clock"></span></p>
       </div>
-      <div id="sim-wrap" style="margin-top:16px;">
-        <button class="btn-glass" id="simulasi-btn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          <span id="sim-text">Simulasi 10 Detik Terakhir</span>
-        </button>
-      </div>
     </main>
   </div>
 
+  <button type="button" class="sim-stealth-btn" id="simulasi-btn" aria-label="Simulasi 10 detik terakhir" title="Simulasi 10 detik terakhir (S)">
+    <svg id="sim-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+    </svg>
+  </button>
   <button type="button" class="fs-btn" id="fs-btn" aria-label="Layar penuh" title="Layar penuh">
     <svg id="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
@@ -863,10 +892,10 @@
       e.stopPropagation(); await unlockAudio(); clearFx(); lastSec = null; modeSimulasi = !modeSimulasi;
       if (modeSimulasi) {
         sudahTahunBaru = false; sedangUrgent = false; simulasiTarget = Date.now() + 10000;
-        if (simText) simText.textContent = "Kembali ke Countdown Asli"; updateCountdown();
+        simBtn.classList.add("active"); simBtn.title = "Kembali ke countdown asli (S)"; updateCountdown();
       } else {
         sudahTahunBaru = false; sedangUrgent = false; sedangCritical = false; simulasiTarget = null;
-        if (simText) simText.textContent = "Simulasi 10 Detik Terakhir"; showView("normal"); updateCountdown();
+        simBtn.classList.remove("active"); simBtn.title = "Simulasi 10 detik terakhir (S)"; showView("normal"); updateCountdown();
       }
     });
     function updateCountdown() {

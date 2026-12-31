@@ -131,14 +131,31 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [tzLabel]);
 
-  // Fullscreen state + Esc fallback
+  // Fullscreen state + Esc fallback + silent S hotkey for simulation
   useEffect(() => {
     const handleFsChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) {
+      const key = e.key.toLowerCase();
+      if (key === 'escape' && !document.fullscreenElement) {
         setIsFullscreen(false);
+      } else if (key === 's') {
+        void unlockAudio();
+        canvasRef.current?.clearFireworks();
+        lastSecondRef.current = null;
+        setIsSimulation((prev) => {
+          const next = !prev;
+          setIsCelebration(false);
+          if (next) {
+            setSimulationTargetMs(Date.now() + 10000);
+            setTime(computeBreakdown(10000));
+          } else {
+            setSimulationTargetMs(null);
+            setTime(computeBreakdown(realTargetMs - Date.now()));
+          }
+          return next;
+        });
       }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
@@ -147,7 +164,7 @@ export default function App() {
       document.removeEventListener('fullscreenchange', handleFsChange);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [realTargetMs, unlockAudio]);
 
   // Countdown loop with silky requestAnimationFrame during final 10 seconds
   useEffect(() => {
@@ -373,7 +390,7 @@ export default function App() {
 
         {/* Event target date & live local clock readout */}
         {!isUrgent && !isCelebration && (
-          <div className="mt-5 flex flex-col items-center gap-1 text-xs text-blue-100/75 sm:mt-6 sm:text-sm">
+          <div className="mt-6 flex flex-col items-center gap-1.5 text-xs text-blue-100/75 sm:mt-8 sm:text-sm">
             <p className="tracking-wide">{targetDateLabel}</p>
             <p className="flex items-center gap-2 text-xs font-medium tracking-[0.1em] text-blue-100/70 tabular-nums sm:text-sm">
               <span
@@ -384,27 +401,32 @@ export default function App() {
             </p>
           </div>
         )}
-
-        {/* Single clean simulation button (hidden automatically in fullscreen mode) */}
-        {!isFullscreen && !isUrgent && (
-          <div className="mt-4 sm:mt-5">
-            <button
-              type="button"
-              onClick={handleToggleSimulation}
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 text-blue-50/90 backdrop-blur-md transition-all duration-150 hover:border-amber-300/55 hover:bg-amber-300/16 hover:text-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
-            >
-              {isSimulation ? (
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>
-                {isSimulation ? 'Kembali ke Countdown Asli' : 'Simulasi 10 Detik Terakhir'}
-              </span>
-            </button>
-          </div>
-        )}
       </main>
+
+      {/* Discreet stealth simulation icon button (nearly invisible on stage monitor, brightens on hover) */}
+      <button
+        type="button"
+        onClick={handleToggleSimulation}
+        aria-label={
+          isSimulation ? 'Kembali ke countdown asli' : 'Simulasi 10 detik terakhir'
+        }
+        title={
+          isSimulation
+            ? 'Kembali ke countdown asli (S)'
+            : 'Simulasi 10 detik terakhir (S)'
+        }
+        className={`fixed right-[4.5rem] bottom-5 z-50 flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border transition-all duration-200 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:right-[4.75rem] sm:h-12 sm:w-12 ${
+          isSimulation
+            ? 'border-amber-300/60 bg-amber-400/20 text-amber-200 opacity-75 hover:opacity-100'
+            : 'border-white/10 bg-transparent text-white/40 opacity-[0.14] hover:border-amber-300/50 hover:bg-[#092466]/80 hover:text-amber-200 hover:opacity-100'
+        }`}
+      >
+        {isSimulation ? (
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
 
       {/* Always-visible bottom-right rounded square fullscreen toggle button */}
       <button
