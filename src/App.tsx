@@ -151,32 +151,59 @@ export default function App() {
     return () => window.clearInterval(id);
   }, [tzLabel]);
 
-  // Fullscreen listener and subtle auto-hide for operator controls while fullscreen
+  // Fullscreen listener and subtle auto-hide for operator controls while fullscreen/presentation mode
   useEffect(() => {
+    const startIdleHide = () => {
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3000);
+    };
+
     const handleFsChange = () => {
       const active = Boolean(document.fullscreenElement);
       setIsFullscreen(active);
       setControlsVisible(true);
-      if (active) {
+      if (active) startIdleHide();
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) {
+        setIsFullscreen(false);
+        setControlsVisible(true);
         if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-        idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3200);
       }
     };
 
-    const handleActivity = () => {
-      if (!document.fullscreenElement) return;
-      setControlsVisible(true);
-      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
-      idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3200);
-    };
-
     document.addEventListener('fullscreenchange', handleFsChange);
-    window.addEventListener('mousemove', handleActivity);
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
-      window.removeEventListener('mousemove', handleActivity);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  // Auto-hide controls after mouse idle whenever fullscreen/display mode is active
+  useEffect(() => {
+    if (!isFullscreen) {
+      setControlsVisible(true);
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+      return;
+    }
+
+    setControlsVisible(false);
+    const handleActivity = () => {
+      setControlsVisible(true);
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = window.setTimeout(() => setControlsVisible(false), 3000);
+    };
+
+    window.addEventListener('mousemove', handleActivity);
+    window.addEventListener('touchstart', handleActivity);
+    return () => {
+      window.removeEventListener('mousemove', handleActivity);
+      window.removeEventListener('touchstart', handleActivity);
+      if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+    };
+  }, [isFullscreen]);
 
   // Countdown loop with silky requestAnimationFrame during final 10 seconds
   useEffect(() => {
@@ -297,14 +324,24 @@ export default function App() {
 
   const handleToggleFullscreen = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch {
+        // Fallback: stays in clean full-screen presentation mode inside embedded preview
       }
-    } catch {
-      // Fullscreen may be restricted in some embedded previews
+    } else {
+      setIsFullscreen(false);
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch {
+        // Already exited presentation mode
+      }
     }
   };
 
@@ -352,7 +389,7 @@ export default function App() {
               <span aria-hidden="true" className="text-amber-300/60">
                 ·
               </span>
-              <span>Aston Tanjung Pinang</span>
+              <span>Trans Convention Center</span>
             </div>
 
             <h1
@@ -441,8 +478,10 @@ export default function App() {
 
         {/* Operator Controls (auto-hide when idle in fullscreen mode for clean LED wall display) */}
         <div
-          className={`mt-6 flex flex-col items-center gap-3 transition-opacity duration-300 ${
-            isFullscreen && !controlsVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
+          className={`flex flex-col items-center gap-3 overflow-hidden transition-all duration-300 ${
+            isFullscreen && !controlsVisible
+              ? 'pointer-events-none mt-0 max-h-0 opacity-0'
+              : 'mt-6 max-h-48 opacity-100'
           }`}
         >
           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -483,6 +522,19 @@ export default function App() {
               <span>
                 {isSimulation ? 'Kembali ke Countdown Asli' : 'Simulasi 10 Detik Terakhir'}
               </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-white/18 bg-white/[0.06] px-4 py-2 text-xs font-medium whitespace-nowrap shrink-0 text-blue-50/90 backdrop-blur-md transition-all duration-150 hover:border-amber-300/55 hover:bg-amber-300/16 hover:text-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:text-sm"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{isFullscreen ? 'Keluar Layar Penuh' : 'Tampilan Layar Penuh'}</span>
             </button>
 
             <a
@@ -528,20 +580,48 @@ export default function App() {
         </div>
       </main>
 
-      {/* Bottom-right Fullscreen Toggle Button (matching Aston Cirebon reference) */}
+      {/* Bottom-right Fullscreen Toggle Button (exact match to reference) */}
       <button
         type="button"
         onClick={handleToggleFullscreen}
         aria-label={isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
         title={isFullscreen ? 'Keluar layar penuh (Esc)' : 'Layar penuh'}
-        className={`fixed right-5 bottom-5 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-amber-200/25 bg-[#041642]/70 text-blue-100/80 backdrop-blur-md transition-all duration-200 hover:border-amber-300/60 hover:bg-[#092466]/85 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
-          isFullscreen && !controlsVisible ? 'opacity-25 hover:opacity-100' : 'opacity-100'
+        className={`fixed right-6 bottom-6 z-30 flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-white/25 bg-white/[0.06] text-white/80 shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-200 hover:scale-105 hover:border-amber-300/60 hover:bg-white/[0.12] hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
+          isFullscreen && !controlsVisible ? 'opacity-45 hover:opacity-100' : 'opacity-90'
         }`}
       >
         {isFullscreen ? (
-          <Minimize2 className="h-4 w-4" aria-hidden="true" />
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 4v3a2 2 0 0 1-2 2H4" />
+            <path d="M15 4v3a2 2 0 0 0 2 2h3" />
+            <path d="M4 15h3a2 2 0 0 1 2 2v3" />
+            <path d="M20 15h-3a2 2 0 0 0-2 2v3" />
+          </svg>
         ) : (
-          <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V6a2 2 0 0 1 2-2h3" />
+            <path d="M15 4h3a2 2 0 0 1 2 2v3" />
+            <path d="M20 15v3a2 2 0 0 1-2 2h-3" />
+            <path d="M9 20H6a2 2 0 0 1-2-2v-3" />
+          </svg>
         )}
       </button>
     </div>

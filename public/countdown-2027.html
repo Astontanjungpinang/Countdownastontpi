@@ -355,9 +355,9 @@
       flex-direction: column;
       align-items: center;
       gap: 12px;
-      transition: opacity 0.3s ease;
+      max-height: 180px; transition: opacity 0.3s ease, max-height 0.3s ease, margin-top 0.3s ease;
     }
-    .controls.idle-hidden { opacity: 0; pointer-events: none; }
+    .controls.idle-hidden { opacity: 0; pointer-events: none; max-height: 0; margin-top: 0; overflow: hidden; }
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .btn-glass {
       display: inline-flex;
@@ -413,26 +413,29 @@
     /* Bottom-right fullscreen button */
     .fs-btn {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 20;
-      width: 44px;
-      height: 44px;
+      right: 24px;
+      bottom: 24px;
+      z-index: 30;
+      width: 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
       border-radius: 12px;
-      border: 1px solid rgba(253, 230, 138, 0.25);
-      background: rgba(4, 22, 66, 0.7);
-      color: rgba(219, 234, 254, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       cursor: pointer;
+      opacity: 0.9;
       transition: all 0.2s ease;
     }
-    .fs-btn:hover { border-color: rgba(252, 211, 77, 0.6); background: rgba(9, 36, 102, 0.85); color: #fef3c7; }
-    .fs-btn.idle-dim { opacity: 0.25; }
+    .fs-btn:hover { transform: scale(1.05); border-color: rgba(252, 211, 77, 0.6); background: rgba(255, 255, 255, 0.12); color: #fef3c7; opacity: 1; }
+    .fs-btn.idle-dim { opacity: 0.45; }
     .fs-btn.idle-dim:hover { opacity: 1; }
-    .fs-btn svg { width: 17px; height: 17px; }
+    .fs-btn svg { width: 20px; height: 20px; }
 
     .hidden { display: none !important; }
     @keyframes tickPop { 0% { transform: scale(1.18); opacity: 0.78; } 35% { transform: scale(0.98); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
@@ -465,7 +468,7 @@
       <div class="kicker" id="kicker">
         <span id="mode-label">New Year's Eve</span>
         <span class="kicker-sep">·</span>
-        <span>Aston Tanjung Pinang</span>
+        <span>Trans Convention Center</span>
       </div>
 
       <h1 id="judul">Menuju Tahun Baru <span class="gold-grad" id="judul-year">2027</span></h1>
@@ -560,6 +563,15 @@
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
             </svg>
             <span id="sim-text">Simulasi 10 Detik Terakhir</span>
+          </button>
+          <button class="btn-glass" id="fs-inline-btn" type="button">
+            <svg id="fs-inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+            <span id="fs-inline-text">Tampilan Layar Penuh</span>
           </button>
         </div>
         <div class="mode-group" role="group" aria-label="Pilih efek suara">
@@ -722,24 +734,38 @@
     });
 
     // Fullscreen toggle + auto-hide controls
-    const fsBtn = document.getElementById("fs-btn"), fsIcon = document.getElementById("fs-icon"), controlsEl = document.getElementById("controls");
-    let idleTimer = null;
+    const fsBtn = document.getElementById("fs-btn"), fsIcon = document.getElementById("fs-icon"), fsInlineBtn = document.getElementById("fs-inline-btn"), fsInlineIcon = document.getElementById("fs-inline-icon"), fsInlineText = document.getElementById("fs-inline-text"), controlsEl = document.getElementById("controls");
+    let idleTimer = null, isFsMode = false;
     function setFsIcon(active) {
-      fsIcon.innerHTML = active
+      const svg = active
         ? "<path d=\"M8 3v3a2 2 0 0 1-2 2H3\"></path><path d=\"M21 8h-3a2 2 0 0 1-2-2V3\"></path><path d=\"M3 16h3a2 2 0 0 1 2 2v3\"></path><path d=\"M16 21v-3a2 2 0 0 1 2-2h3\"></path>"
         : "<path d=\"M8 3H5a2 2 0 0 0-2 2v3\"></path><path d=\"M21 8V5a2 2 0 0 0-2-2h-3\"></path><path d=\"M3 16v3a2 2 0 0 0 2 2h3\"></path><path d=\"M16 21h3a2 2 0 0 0 2-2v-3\"></path>";
+      fsIcon.innerHTML = svg;
+      if (fsInlineIcon) fsInlineIcon.innerHTML = svg;
+      if (fsInlineText) fsInlineText.textContent = active ? "Keluar Layar Penuh" : "Tampilan Layar Penuh";
     }
-    fsBtn.addEventListener("click", async (e) => {
+    async function toggleFullscreen(e) {
       e.stopPropagation();
-      try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch {}
-    });
-    function scheduleIdle() {
-      clearTimeout(idleTimer);
-      controlsEl.classList.remove("idle-hidden"); fsBtn.classList.remove("idle-dim");
-      if (document.fullscreenElement) idleTimer = setTimeout(() => { controlsEl.classList.add("idle-hidden"); fsBtn.classList.add("idle-dim"); }, 3200);
+      if (!isFsMode) {
+        isFsMode = true; setFsIcon(true); scheduleIdle(true);
+        try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
+      } else {
+        isFsMode = false; setFsIcon(false); scheduleIdle(false);
+        try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch {}
+      }
     }
-    document.addEventListener("fullscreenchange", () => { setFsIcon(Boolean(document.fullscreenElement)); scheduleIdle(); });
-    window.addEventListener("mousemove", scheduleIdle);
+    fsBtn.addEventListener("click", toggleFullscreen);
+    if (fsInlineBtn) fsInlineBtn.addEventListener("click", toggleFullscreen);
+    function scheduleIdle(hideNow) {
+      clearTimeout(idleTimer);
+      if (hideNow) { controlsEl.classList.add("idle-hidden"); fsBtn.classList.add("idle-dim"); return; }
+      controlsEl.classList.remove("idle-hidden"); fsBtn.classList.remove("idle-dim");
+      if (isFsMode) idleTimer = setTimeout(() => { controlsEl.classList.add("idle-hidden"); fsBtn.classList.add("idle-dim"); }, 3000);
+    }
+    document.addEventListener("fullscreenchange", () => { isFsMode = Boolean(document.fullscreenElement); setFsIcon(isFsMode); scheduleIdle(isFsMode); });
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.fullscreenElement && isFsMode) { isFsMode = false; setFsIcon(false); scheduleIdle(false); } });
+    window.addEventListener("mousemove", () => scheduleIdle(false));
+    window.addEventListener("touchstart", () => scheduleIdle(false));
 
     // Timezone & Live Clock
     function getTzLabel() {
