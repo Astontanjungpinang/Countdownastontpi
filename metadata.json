@@ -1,0 +1,6 @@
+{
+  "name": "New Year 3D Countdown 2027",
+  "description": "Hitung mundur malam tahun baru 3D dengan efek suara berdetak dan perbesaran otomatis pada 10 detik terakhir.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Year 3D HD Countdown 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #0d1526 0%, #05070e 70%, #020307 100%);
+            font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+            color: #ffffff;
+            user-select: none;
+            perspective: 1200px;
+        }
+
+        #bg-3d {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .stage {
+            position: relative;
+            z-index: 2;
+            width: 92%;
+            max-width: 900px;
+            text-align: center;
+            padding: 20px;
+            transform-style: preserve-3d;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            backdrop-filter: blur(10px);
+            font-size: 0.8rem;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: #ffd86b;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ffd700;
+            box-shadow: 0 0 12px #ffd700;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.5; }
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            font-weight: 900;
+            letter-spacing: -1px;
+            margin-bottom: 38px;
+            background: linear-gradient(180deg, #ffffff 20%, #ffd875 65%, #c78b20 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
+        }
+
+        .countdown-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 22px;
+            perspective: 1200px;
+        }
+
+        .card {
+            position: relative;
+            padding: 34px 16px;
+            border-radius: 24px;
+            transform-style: preserve-3d;
+            transition: transform 0.12s ease-out, box-shadow 0.2s ease;
+            cursor: pointer;
+            box-shadow:
+                0 25px 50px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02));
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            transform: translateZ(0px);
+            z-index: -1;
+            transition: border-color 0.3s ease, background 0.3s ease;
+        }
+
+        .card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 24px;
+            background: radial-gradient(
+                circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(255, 225, 130, 0.28),
+                transparent 60%
+            );
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: none;
+            transform: translateZ(1px);
+        }
+
+        .card:hover::after {
+            opacity: 1;
+        }
+
+        /* Efek menyala saat 10 detik terakhir */
+        .card.urgent {
+            box-shadow:
+                0 20px 55px rgba(255, 196, 0, 0.35),
+                inset 0 1px 2px rgba(255, 230, 120, 0.5);
+        }
+
+        .card.urgent::before {
+            border-color: rgba(255, 215, 0, 0.75);
+            background: linear-gradient(145deg, rgba(255, 190, 50, 0.22), rgba(255, 90, 50, 0.06));
+        }
+
+        .card.urgent .angka {
+            background: linear-gradient(180deg, #ffffff 20%, #ffd86b 70%, #ff8c42 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .angka {
+            display: block;
+            font-size: clamp(2.6rem, 6vw, 4.6rem);
+            font-weight: 900;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(180deg, #ffffff 35%, #bde6ff 75%, #76b9ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 12px 15px rgba(0, 0, 0, 0.75));
+            transform: translateZ(42px);
+        }
+
+        .label {
+            display: block;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.7);
+            transform: translateZ(22px);
+        }
+
+        .celebration {
+            display: none;
+            padding: 35px;
+            border-radius: 28px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 215, 0, 0.4);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+            animation: popIn 0.7s cubic-bezier(0.2, 1.3, 0.4, 1);
+        }
+
+        .celebration h2 {
+            font-size: clamp(1.8rem, 4vw, 3rem);
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .celebration p {
+            color: #d6e4ff;
+            font-size: 1.1rem;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.7) translateZ(-100px); }
+            to { opacity: 1; transform: scale(1) translateZ(0); }
+        }
+
+        .controls {
+            margin-top: 38px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn-glass {
+            padding: 10px 22px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .btn-glass:hover {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: rgba(255, 215, 0, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255, 215, 0, 0.2);
+        }
+
+        .btn-glass.active {
+            background: rgba(92, 225, 230, 0.18);
+            border-color: rgba(92, 225, 230, 0.65);
+            color: #b8fbff;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.45);
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 680px) {
+            .countdown-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 14px;
+            }
+            .card {
+                padding: 24px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-3d"></canvas>
+
+    <main class="stage">
+        <div class="badge">
+            <span class="dot"></span>
+            <span id="badge-text">LIVE • MENUJU 2027</span>
+        </div>
+
+        <h1 id="judul">Malam Tahun Baru 2027</h1>
+
+        <div class="countdown-grid" id="timer">
+            <div class="card">
+                <span class="angka" id="hari">00</span>
+                <span class="label">Hari</span>
+            </div>
+            <div class="card">
+                <span class="angka" id="jam">00</span>
+                <span class="label">Jam</span>
+            </div>
+            <div class="card">
+                <span class="angka" id="menit">00</span>
+                <span class="label">Menit</span>
+            </div>
+            <div class="card" id="card-detik">
+                <span class="angka" id="detik">00</span>
+                <span class="label">Detik</span>
+            </div>
+        </div>
+
+        <div class="celebration" id="celebration-box">
+            <h2>🎆 Selamat Tahun Baru <span id="tahun-baru-txt">2027</span>! 🎆</h2>
+            <p>Semoga tahun ini penuh harapan baru, kesehatan, dan kesuksesan!</p>
+        </div>
+
+        <div class="controls">
+            <div class="btn-row">
+                <button class="btn-glass" id="sound-btn">🔇 Aktifkan Suara</button>
+                <button class="btn-glass" id="simulasi-btn">✨ Simulasi 10 Detik Terakhir</button>
+            </div>
+            <p class="hint" id="hint-text">Tips: Klik "Aktifkan Suara" agar beep 10 detik terakhir & kembang api berbunyi</p>
+        </div>
+    </main>
+
+    <script>
+        /* =========================================================
+           1. ENGINE SOUND EFFECT (WEB AUDIO API)
+           ========================================================= */
+        let audioCtx = null;
+        let audioInputNode = null;
+        let noiseBuffer = null;
+        let suaraAktif = false;
+        let userMuted = false;
+
+        async function initAudio() {
+            if (!audioCtx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioCtx();
+
+                const compressor = audioCtx.createDynamicsCompressor();
+                const masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.75;
+
+                compressor.connect(masterGain);
+                masterGain.connect(audioCtx.destination);
+                audioInputNode = compressor;
+
+                const bufferSize = audioCtx.sampleRate * 1.5;
+                noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+            }
+            if (audioCtx.state === "suspended") {
+                await audioCtx.resume();
+            }
+        }
+
+        function updateTombolSuara() {
+            const soundBtn = document.getElementById("sound-btn");
+            if (suaraAktif) {
+                soundBtn.innerText = "🔊 Suara Aktif";
+                soundBtn.classList.add("active");
+            } else {
+                soundBtn.innerText = userMuted ? "🔇 Suara Dimatikan" : "🔇 Aktifkan Suara";
+                soundBtn.classList.remove("active");
+            }
+        }
+
+        // Suara Beep untuk 10 detik terakhir
+        function putarSuaraBeep(detikSisa) {
+            if (!suaraAktif || !audioCtx || audioCtx.state !== "running") return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            // 3 detik terakhir nadanya lebih tinggi agar terasa makin menegangkan
+            const frekuensi = detikSisa <= 3 ? 880 : 660;
+            const durasi = detikSisa <= 3 ? 0.18 : 0.13;
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(frekuensi, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.24, now + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + durasi);
+
+            osc.connect(gain);
+            gain.connect(audioInputNode);
+
+            osc.start(now);
+            osc.stop(now + durasi + 0.02);
+        }
+
+        // Nada selebrasi saat tepat jam 00:00
+        function putarNadaSelebrasi(singkat = false) {
+            if (!suaraAktif || !audioCtx || audioCtx.state !== "running") return;
+
+            const now = audioCtx.currentTime;
+            const notes = singkat ? [523.25, 783.99] : [523.25, 659.25, 783.99, 1046.50];
+
+            notes.forEach((freq, idx) => {
+                const start = now + idx * 0.11;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(freq, start);
+
+                gain.gain.setValueAtTime(0.001, start);
+                gain.gain.exponentialRampToValueAtTime(0.2, start + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + (singkat ? 0.35 : 0.95));
+
+                osc.connect(gain);
+                gain.connect(audioInputNode);
+
+                osc.start(start);
+                osc.stop(start + (singkat ? 0.4 : 1.0));
+            });
+        }
+
+        // Suara Ledakan + Percikan Kembang Api (Stereo 3D)
+        function putarSuaraKembangApi(panValue = 0) {
+            if (!suaraAktif || !audioCtx || audioCtx.state !== "running") return;
+
+            const now = audioCtx.currentTime;
+            let dest = audioInputNode;
+
+            if (audioCtx.createStereoPanner) {
+                const panner = audioCtx.createStereoPanner();
+                panner.pan.value = panValue;
+                panner.connect(audioInputNode);
+                dest = panner;
+            }
+
+            const boomOsc = audioCtx.createOscillator();
+            const boomGain = audioCtx.createGain();
+            boomOsc.type = "sine";
+            boomOsc.frequency.setValueAtTime(140, now);
+            boomOsc.frequency.exponentialRampToValueAtTime(32, now + 0.35);
+
+            boomGain.gain.setValueAtTime(0.001, now);
+            boomGain.gain.exponentialRampToValueAtTime(0.45, now + 0.015);
+            boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+            boomOsc.connect(boomGain);
+            boomGain.connect(dest);
+            boomOsc.start(now);
+            boomOsc.stop(now + 0.45);
+
+            const burstSrc = audioCtx.createBufferSource();
+            burstSrc.buffer = noiseBuffer;
+            const burstFilter = audioCtx.createBiquadFilter();
+            burstFilter.type = "lowpass";
+            burstFilter.frequency.setValueAtTime(2200, now);
+            burstFilter.frequency.exponentialRampToValueAtTime(260, now + 0.5);
+
+            const burstGain = audioCtx.createGain();
+            burstGain.gain.setValueAtTime(0.001, now);
+            burstGain.gain.exponentialRampToValueAtTime(0.32, now + 0.02);
+            burstGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+            burstSrc.connect(burstFilter);
+            burstFilter.connect(burstGain);
+            burstGain.connect(dest);
+            burstSrc.start(now, 0, 0.6);
+
+            for (let i = 0; i < 4; i++) {
+                const t = now + 0.14 + Math.random() * 0.35;
+                const crackleSrc = audioCtx.createBufferSource();
+                crackleSrc.buffer = noiseBuffer;
+
+                const crackleFilter = audioCtx.createBiquadFilter();
+                crackleFilter.type = "highpass";
+                crackleFilter.frequency.setValueAtTime(2600 + Math.random() * 1500, t);
+
+                const crackleGain = audioCtx.createGain();
+                crackleGain.gain.setValueAtTime(0.001, t);
+                crackleGain.gain.exponentialRampToValueAtTime(0.14, t + 0.008);
+                crackleGain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+                crackleSrc.connect(crackleFilter);
+                crackleFilter.connect(crackleGain);
+                crackleGain.connect(dest);
+                crackleSrc.start(t, Math.random() * 0.5, 0.06);
+            }
+        }
+
+        document.getElementById("sound-btn").addEventListener("click", async (e) => {
+            e.stopPropagation();
+            if (!suaraAktif) {
+                await initAudio();
+                suaraAktif = true;
+                userMuted = false;
+                updateTombolSuara();
+                putarNadaSelebrasi(true);
+            } else {
+                suaraAktif = false;
+                userMuted = true;
+                updateTombolSuara();
+            }
+        });
+
+        /* =========================================================
+           2. LOGIKA COUNTDOWN + BEEP 10 DETIK TERAKHIR
+           ========================================================= */
+        const tahunDepan = new Date().getFullYear() + 1;
+        const targetAsli = new Date(`Jan 1, ${tahunDepan} 00:00:00`).getTime();
+
+        document.getElementById("badge-text").innerText = `LIVE • MENUJU ${tahunDepan}`;
+        document.getElementById("judul").innerText = `Malam Tahun Baru ${tahunDepan}`;
+        document.getElementById("tahun-baru-txt").innerText = tahunDepan;
+
+        let modeSimulasi = false;
+        let simulasiTarget = null;
+        let sudahTahunBaru = false;
+        let lastDetikTampil = null;
+        const fireworks = [];
+        const cardDetikEl = document.getElementById("card-detik");
+
+        function tampilkanPerayaan(aktif) {
+            const timerEl = document.getElementById("timer");
+            const celebEl = document.getElementById("celebration-box");
+            const judulEl = document.getElementById("judul");
+            const hintEl = document.getElementById("hint-text");
+
+            if (aktif) {
+                timerEl.style.display = "none";
+                celebEl.style.display = "block";
+                judulEl.style.display = "none";
+                cardDetikEl.classList.remove("urgent");
+                hintEl.innerText = "Tips: Klik layar di mana saja untuk luncurkan kembang api & suaranya!";
+            } else {
+                timerEl.style.display = "grid";
+                celebEl.style.display = "none";
+                judulEl.style.display = "block";
+                hintEl.innerText = 'Tips: Klik "Aktifkan Suara" agar beep 10 detik terakhir & kembang api berbunyi';
+                fireworks.length = 0;
+            }
+        }
+
+        function updateCountdown() {
+            if (sudahTahunBaru) return;
+
+            const sekarang = Date.now();
+            const targetAktif = modeSimulasi ? simulasiTarget : targetAsli;
+            const selisih = targetAktif - sekarang;
+
+            if (selisih <= 0) {
+                sudahTahunBaru = true;
+                tampilkanPerayaan(true);
+                putarNadaSelebrasi(false);
+                for (let i = 0; i < 4; i++) {
+                    setTimeout(() => buatKembangApi(), i * 280);
+                }
+                return;
+            }
+
+            // Menggunakan Math.ceil agar hitungan 10..1 pas berakhir tepat di 00:00:00
+            const totalDetik = Math.ceil(selisih / 1000);
+            const hari = Math.floor(totalDetik / 86400);
+            const jam = Math.floor((totalDetik % 86400) / 3600);
+            const menit = Math.floor((totalDetik % 3600) / 60);
+            const detik = totalDetik % 60;
+
+            document.getElementById("hari").innerText = String(hari).padStart(2, '0');
+            document.getElementById("jam").innerText = String(jam).padStart(2, '0');
+            document.getElementById("menit").innerText = String(menit).padStart(2, '0');
+            document.getElementById("detik").innerText = String(detik).padStart(2, '0');
+
+            // Cek apakah sedang berada di 10 detik terakhir
+            if (totalDetik <= 10 && totalDetik >= 1) {
+                cardDetikEl.classList.add("urgent");
+
+                if (lastDetikTampil !== totalDetik) {
+                    lastDetikTampil = totalDetik;
+                    putarSuaraBeep(totalDetik);
+
+                    // Efek denyut 3D kecil pada kartu detik setiap bunyi beep
+                    cardDetikEl.style.transform = "scale(1.08) translateZ(15px)";
+                    setTimeout(() => {
+                        if (!cardDetikEl.matches(":hover")) {
+                            cardDetikEl.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+                        }
+                    }, 150);
+                }
+            } else {
+                cardDetikEl.classList.remove("urgent");
+                lastDetikTampil = totalDetik;
+            }
+        }
+
+        // Dicek setiap 50ms agar pergantian detik & bunyi beep sangat presisi
+        updateCountdown();
+        setInterval(updateCountdown, 50);
+
+        const simulasiBtn = document.getElementById("simulasi-btn");
+        simulasiBtn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            modeSimulasi = !modeSimulasi;
+
+            if (modeSimulasi) {
+                if (!userMuted) {
+                    await initAudio();
+                    suaraAktif = true;
+                    updateTombolSuara();
+                }
+                sudahTahunBaru = false;
+                lastDetikTampil = null;
+                simulasiTarget = Date.now() + 10000; // Mulai hitung mundur dari 10 detik
+                tampilkanPerayaan(false);
+                simulasiBtn.innerText = "⏱️ Kembali ke Countdown Asli";
+                updateCountdown();
+            } else {
+                sudahTahunBaru = false;
+                lastDetikTampil = null;
+                simulasiTarget = null;
+                cardDetikEl.classList.remove("urgent");
+                tampilkanPerayaan(false);
+                simulasiBtn.innerText = "✨ Simulasi 10 Detik Terakhir";
+                updateCountdown();
+            }
+        });
+
+        /* =========================================================
+           3. EFEK KARTU 3D MENGIKUTI KURSOR
+           ========================================================= */
+        const cards = document.querySelectorAll(".card");
+        cards.forEach(card => {
+            card.addEventListener("mousemove", (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                const rotateX = ((y - centerY) / centerY) * -16;
+                const rotateY = ((x - centerX) / centerX) * 16;
+
+                card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+                card.style.setProperty("--mouse-x", `${(x / rect.width) * 100}%`);
+                card.style.setProperty("--mouse-y", `${(y / rect.height) * 100}%`);
+            });
+
+            card.addEventListener("mouseleave", () => {
+                card.style.transform = "rotateX(0deg) rotateY(0deg) scale(1)";
+            });
+        });
+
+        /* =========================================================
+           4. ENGINE GRAFIS 3D HD
+           ========================================================= */
+        const canvas = document.getElementById("bg-3d");
+        const ctx = canvas.getContext("2d");
+
+        let width, height, dpr;
+        let mouseX = 0, mouseY = 0;
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            canvas.style.width = width + "px";
+            canvas.style.height = height + "px";
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        window.addEventListener("mousemove", (e) => {
+            mouseX = (e.clientX / width - 0.5) * 2;
+            mouseY = (e.clientY / height - 0.5) * 2;
+        });
+
+        const stars = Array.from({ length: 220 }, () => ({
+            x: (Math.random() - 0.5) * 2200,
+            y: (Math.random() - 0.5) * 1400,
+            z: Math.random() * 1400 + 100,
+            color: Math.random() > 0.3 ? "#ffffff" : "#ffd86b"
+        }));
+
+        const ringParticles = [];
+        for (let i = 0; i < 160; i++) {
+            const angle = (i / 160) * Math.PI * 2;
+            const radius = 340 + (Math.random() - 0.5) * 55;
+            ringParticles.push({
+                x: Math.cos(angle) * radius,
+                y: (Math.random() - 0.5) * 35,
+                z: Math.sin(angle) * radius,
+                size: Math.random() * 2.5 + 1.2,
+                color: i % 3 === 0 ? "#5ce1e6" : "#ffd700"
+            });
+        }
+
+        const colors = ["#ffd700", "#ff4d8d", "#5ce1e6", "#a87cff", "#ffffff"];
+
+        function buatKembangApi(targetX, targetY) {
+            const originX = targetX !== undefined ? targetX - width / 2 : (Math.random() - 0.5) * width * 0.7;
+            const originY = targetY !== undefined ? targetY - height / 2 : (Math.random() - 0.5) * height * 0.5 - 50;
+            const originZ = (Math.random() - 0.5) * 200;
+            const color = colors[Math.floor(Math.random() * colors.length)];
+
+            const pan = Math.max(-0.85, Math.min(0.85, originX / (width / 2 || 1)));
+            putarSuaraKembangApi(pan);
+
+            const jumlahPercikan = 65;
+            for (let i = 0; i < jumlahPercikan; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                const speed = Math.random() * 5.5 + 2;
+
+                fireworks.push({
+                    x: originX,
+                    y: originY,
+                    z: originZ,
+                    vx: Math.sin(phi) * Math.cos(theta) * speed,
+                    vy: Math.sin(phi) * Math.sin(theta) * speed,
+                    vz: Math.cos(phi) * speed,
+                    life: 1,
+                    decay: Math.random() * 0.015 + 0.012,
+                    color: color
+                });
+            }
+        }
+
+        window.addEventListener("click", (e) => {
+            if (sudahTahunBaru && e.target.tagName !== "BUTTON") {
+                buatKembangApi(e.clientX, e.clientY);
+            }
+        });
+
+        let time = 0;
+
+        function animate() {
+            ctx.fillStyle = "rgba(5, 7, 14, 0.25)";
+            ctx.fillRect(0, 0, width, height);
+
+            const cx = width / 2;
+            const cy = height / 2;
+            const fov = 550;
+            time += 0.006;
+
+            ctx.globalCompositeOperation = "lighter";
+
+            for (let s of stars) {
+                s.z -= 2.2;
+                if (s.z <= 10) {
+                    s.z = 1400;
+                    s.x = (Math.random() - 0.5) * 2200;
+                    s.y = (Math.random() - 0.5) * 1400;
+                }
+
+                const scale = fov / s.z;
+                const sx = cx + (s.x - mouseX * 80) * scale;
+                const sy = cy + (s.y - mouseY * 60) * scale;
+                const radius = Math.max(0.4, 2.2 * scale);
+
+                ctx.globalAlpha = Math.min(1, (1400 - s.z) / 800);
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const angleY = time + mouseX * 0.4;
+            const angleX = 0.35 + mouseY * 0.25;
+
+            for (let p of ringParticles) {
+                let x1 = p.x * Math.cos(angleY) - p.z * Math.sin(angleY);
+                let z1 = p.z * Math.cos(angleY) + p.x * Math.sin(angleY);
+                let y2 = p.y * Math.cos(angleX) - z1 * Math.sin(angleX);
+                let z2 = z1 * Math.cos(angleX) + p.y * Math.sin(angleX);
+
+                const depth = fov + z2 + 300;
+                if (depth > 20) {
+                    const scale = fov / depth;
+                    const sx = cx + x1 * scale;
+                    const sy = cy + y2 * scale;
+
+                    ctx.globalAlpha = Math.max(0.15, Math.min(0.9, scale * 0.9));
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, p.size * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            if (sudahTahunBaru) {
+                if (Math.random() < 0.05) {
+                    buatKembangApi();
+                }
+
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    const f = fireworks[i];
+                    f.x += f.vx;
+                    f.y += f.vy;
+                    f.z += f.vz;
+                    f.vy += 0.06;
+                    f.vx *= 0.985;
+                    f.vz *= 0.985;
+                    f.life -= f.decay;
+
+                    if (f.life <= 0) {
+                        fireworks.splice(i, 1);
+                        continue;
+                    }
+
+                    const depth = fov + f.z + 250;
+                    if (depth > 20) {
+                        const scale = fov / depth;
+                        const sx = cx + f.x * scale;
+                        const sy = cy + f.y * scale;
+
+                        ctx.globalAlpha = f.life;
+                        ctx.fillStyle = f.color;
+                        ctx.beginPath();
+                        ctx.arc(sx, sy, 2.8 * scale, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            ctx.globalAlpha = 1;
+            ctx.globalCompositeOperation = "source-over";
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
